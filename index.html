@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lexicon Spinner</title>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --ink:#111111;
+      --yellow:#F4C430;
+      --yellow-soft:#ffe58a;
+      --card:#fffdf4;
+      --border:#1d1d1d;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      overflow:hidden;
+      background:var(--bg);
+      color:var(--ink);
+      font-family:"Courier New", Courier, monospace;
+    }
+
+    .floating-letters{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:0;
+      opacity:1;
+    }
+
+    .float{
+      position:absolute;
+      font-size:clamp(28px, 3vw, 56px);
+      font-weight:700;
+      color:rgba(17,17,17,.28);
+      user-select:none;
+      animation: drift linear infinite;
+      text-shadow:0 1px 0 rgba(255,255,255,.4);
+    }
+
+    @keyframes drift{
+      0%{ transform:translate3d(0,0,0) rotate(0deg); opacity:.18; }
+      50%{ opacity:.38; }
+      100%{ transform:translate3d(var(--dx), var(--dy), 0) rotate(360deg); opacity:.18; }
+    }
+
+    .app{
+      position:relative;
+      z-index:1;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .panel{
+      width:min(980px, 100%);
+      background:rgba(255,255,255,.92);
+      border:3px solid var(--border);
+      border-radius:28px;
+      box-shadow:0 10px 0 var(--yellow);
+      padding:28px;
+      backdrop-filter: blur(4px);
+    }
+
+    h1{
+      margin:0 0 8px;
+      font-size:clamp(2rem, 4vw, 3.4rem);
+      letter-spacing:1px;
+    }
+
+    .subtitle{
+      margin:0;
+      font-size:1rem;
+      max-width:48rem;
+      line-height:1.5;
+    }
+
+    .controls{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      margin:20px 0 22px;
+    }
+
+    button{
+      border:3px solid var(--border);
+      background:var(--yellow);
+      color:var(--ink);
+      border-radius:999px;
+      padding:12px 18px;
+      font:inherit;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow:0 5px 0 var(--border);
+      transition:transform .08s ease, box-shadow .08s ease, filter .2s ease;
+    }
+
+    button:hover{ filter:brightness(1.04); }
+    button:active{
+      transform:translateY(4px);
+      box-shadow:0 1px 0 var(--border);
+    }
+
+    .reels{
+      display:grid;
+      grid-template-columns:repeat(3, minmax(0, 1fr));
+      gap:14px;
+      margin-top:10px;
+    }
+
+    .reel{
+      background:var(--card);
+      border:3px solid var(--border);
+      border-radius:22px;
+      padding:16px;
+      min-height:250px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .label{
+      display:inline-block;
+      width:max-content;
+      background:var(--yellow-soft);
+      border:2px solid var(--border);
+      border-radius:999px;
+      padding:6px 10px;
+      font-size:.9rem;
+      font-weight:700;
+      margin-bottom:12px;
+    }
+
+    .word{
+      font-size:clamp(2rem, 4vw, 3.4rem);
+      font-weight:700;
+      text-align:center;
+      line-height:1.1;
+      padding:12px 6px 8px;
+      min-height:88px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      word-break:break-word;
+    }
+
+    .meaning{
+      text-align:center;
+      font-size:1rem;
+      line-height:1.45;
+      padding:0 8px 10px;
+      min-height:52px;
+    }
+
+    .glow{
+      position:absolute;
+      inset:auto -30% -55% -30%;
+      height:120px;
+      background:radial-gradient(circle, rgba(244,196,48,.45), transparent 68%);
+      pointer-events:none;
+    }
+
+    .spin-row{
+      display:flex;
+      justify-content:center;
+    }
+
+    .info{
+      margin-top:22px;
+      display:grid;
+      gap:14px;
+    }
+
+    .box{
+      background:#fff;
+      border:3px solid var(--border);
+      border-radius:22px;
+      padding:18px;
+    }
+
+    .box h2{
+      margin:0 0 8px;
+      font-size:1.1rem;
+      text-transform:uppercase;
+      letter-spacing:1px;
+    }
+
+    .definition, .example{
+      font-size:1.05rem;
+      line-height:1.6;
+      margin:0;
+    }
+
+    .tag{
+      display:inline-block;
+      margin-top:10px;
+      background:var(--yellow);
+      border:2px solid var(--border);
+      border-radius:999px;
+      padding:5px 10px;
+      font-size:.85rem;
+      font-weight:700;
+    }
+
+    @media (max-width: 800px){
+      .reels{ grid-template-columns:1fr; }
+      .panel{ padding:18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="floating-letters" id="floatingLetters"></div>
+
+  <main class="app">
+    <section class="panel">
+      <div>
+        <h1>Lexicon Spinner</h1>
+        <p class="subtitle">
+          A world-builder word tool for making believable new words from prefixes, roots, and suffixes.
+        </p>
+      </div>
+
+      <div class="controls">
+        <button onclick="spinAll()">Spin All</button>
+      </div>
+
+      <div class="reels">
+        <div class="reel">
+          <div class="glow"></div>
+          <span class="label">Prefix</span>
+          <div class="word" id="prefixWord">sub-</div>
+          <div class="meaning" id="prefixMeaning">under, below</div>
+          <div class="spin-row">
+            <button onclick="spinPrefix()">Spin Prefix</button>
+          </div>
+        </div>
+
+        <div class="reel">
+          <div class="glow"></div>
+          <span class="label">Body</span>
+          <div class="word" id="rootWord">lume</div>
+          <div class="meaning" id="rootMeaning">light</div>
+          <div class="spin-row">
+            <button onclick="spinRoot()">Spin Body</button>
+          </div>
+        </div>
+
+        <div class="reel">
+          <div class="glow"></div>
+          <span class="label">Suffix</span>
+          <div class="word" id="suffixWord">-ous</div>
+          <div class="meaning" id="suffixMeaning">full of</div>
+          <div class="spin-row">
+            <button onclick="spinSuffix()">Spin Suffix</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="info">
+        <div class="box">
+          <h2>Definition</h2>
+          <p class="definition" id="definitionText"></p>
+          <span class="tag" id="partOfSpeechTag">adj.</span>
+        </div>
+
+        <div class="box">
+          <h2>Example Sentence</h2>
+          <p class="example" id="exampleText"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const prefixes = [
+      { text: "sub-", meaning: "under, below" },
+      { text: "pre-", meaning: "before" },
+      { text: "re-", meaning: "again" },
+      { text: "un-", meaning: "not" },
+      { text: "inter-", meaning: "between" },
+      { text: "micro-", meaning: "small" },
+      { text: "hyper-", meaning: "excessive" },
+      { text: "trans-", meaning: "across" }
+    ];
+
+    const roots = [
+      { text: "lume", meaning: "light" },
+      { text: "form", meaning: "shape" },
+      { text: "cast", meaning: "throw" },
+      { text: "ward", meaning: "guard" },
+      { text: "mirth", meaning: "cheer" },
+      { text: "glim", meaning: "shine" },
+      { text: "drift", meaning: "move gently" },
+      { text: "tact", meaning: "touch" }
+    ];
+
+    const suffixes = [
+      { text: "-ous", meaning: "full of", pos: "adj." },
+      { text: "-ify", meaning: "to make", pos: "v." },
+      { text: "-ness", meaning: "state of being", pos: "n." },
+      { text: "-ly", meaning: "in a manner", pos: "adv." },
+      { text: "-able", meaning: "capable of being", pos: "adj." },
+      { text: "-ment", meaning: "result of", pos: "n." }
+    ];
+
+    let current = {
+      prefix: prefixes[0],
+      root: roots[0],
+      suffix: suffixes[0]
+    };
+
+    function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+    function cleanText(t){ return t.replace(/-/g, ""); }
+
+    function buildWord(){
+      return cleanText(current.prefix.text) + current.root.text + cleanText(current.suffix.text);
+    }
+
+    function buildDefinition(){
+      const word = buildWord();
+      const pos = current.suffix.pos || "n.";
+      document.getElementById("definitionText").textContent =
+        `${word} (${pos}) means “${current.prefix.meaning} ${current.root.meaning} ${current.suffix.meaning}.”`;
+      document.getElementById("exampleText").textContent =
+        `Example: “The room felt ${word} when the lamp turned on.”`;
+      document.getElementById("partOfSpeechTag").textContent = pos;
+    }
+
+    function render(){
+      document.getElementById("prefixWord").textContent = current.prefix.text;
+      document.getElementById("rootWord").textContent = current.root.text;
+      document.getElementById("suffixWord").textContent = current.suffix.text;
+
+      document.getElementById("prefixMeaning").textContent = current.prefix.meaning;
+      document.getElementById("rootMeaning").textContent = current.root.meaning;
+      document.getElementById("suffixMeaning").textContent = current.suffix.meaning;
+
+      buildDefinition();
+    }
+
+    function spinPrefix(){ current.prefix = pick(prefixes); render(); }
+    function spinRoot(){ current.root = pick(roots); render(); }
+    function spinSuffix(){ current.suffix = pick(suffixes); render(); }
+
+    function spinAll(){
+      current = {
+        prefix: pick(prefixes),
+        root: pick(roots),
+        suffix: pick(suffixes)
+      };
+      render();
+    }
+
+    function createFloatingLetters(){
+      const container = document.getElementById("floatingLetters");
+      const letters = "abcdefghijklmnopqrstuvwxyz";
+      const count = 80;
+      for(let i = 0; i < count; i++){
+        const span = document.createElement("span");
+        span.className = "float";
+        span.textContent = letters[Math.floor(Math.random() * letters.length)];
+        span.style.left = Math.random() * 100 + "vw";
+        span.style.top = Math.random() * 100 + "vh";
+        span.style.setProperty("--dx", (Math.random() * 300 - 150) + "px");
+        span.style.setProperty("--dy", (Math.random() * 300 - 150) + "px");
+        span.style.animationDuration = (8 + Math.random() * 12) + "s";
+        span.style.animationDelay = (-Math.random() * 20) + "s";
+        container.appendChild(span);
+      }
+    }
+
+    createFloatingLetters();
+    render();
+  </script>
+</body>
+</html>
